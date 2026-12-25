@@ -1,0 +1,164 @@
+diff --git a/renderer/app.js b/renderer/app.js
+index 3d466e2..ec6d8ed 100644
+--- a/renderer/app.js
++++ b/renderer/app.js
+@@ -439,7 +439,7 @@
+     const uiSet = (o) => { Object.assign(ui, o); saveUi(); render(); };
+     drawer(1, h('h2', {}, 'Música'), field('Nome', h('input', { type: 'text', value: S.song.name, maxLength: 120, onchange: (e) => edit((s) => { s.name = e.target.value.trim() || 'Sem título'; }) })), field('Velocidade (BPM)', number(Math.round(S.song.bpm * 100) / 100, 10, 2000, 1, (v) => edit((s) => { s.bpm = v; delete s.base; }))), field('Tom', select(L.PITCHES.map((p) => { const n = L.tomDe(p, inst(), p === S.song.pitch ? S.song.dir : ''); return [p, KEYN[p] + (n ? (n > 0 ? '  +' : '  −') + Math.abs(n) : '')]; }), S.song.pitch, (v) => edit((s) => { s.pitch = v; delete s.dir; }))), field('Reverb (modo caverna)', check(S.song.reverb, (v) => edit((s) => { s.reverb = v; }))), field('Permitir passar de 2:00', check(ui.free, (v) => uiSet({ free: v }))), S.used > L.LIMIT_MS + 0.5 && h('button', { style: 'width:100%', onclick: () => { $('bFit').onclick(); cfgMenu(); } }, 'Acelerar para caber em 2:00'),
+       h('h2', {}, 'Compositor'), field('Marcas de compasso', select([[3, '3'], [4, '4']], ui.beat, (v) => uiSet({ beat: +v }))), field('Nome nas teclas', select([['nota', 'Nota (C D E)'], ['do', 'Dó Ré Mi'], ['teclas', 'Teclas do Sky'], ['nada', 'Nada']], ui.names, (v) => uiSet({ names: v }))), field('Colunas visíveis', select([...new Set([10, 15, 20, 25, 30, 35, 40, 50, 60, 80, 100, 150, 240, ui.visible])].sort((a, b) => a - b).map((n) => [n, String(n)]), ui.visible, (v) => { tl.zoomTo(+v, tl.x(S.col)); uiSet({}); })),
+-      h('h2', {}, 'Aparência'), field('Você joga Sky?', select([['pc', 'Sim, neste PC'], ['outro', 'Sim, em outro aparelho'], ['nao', 'Não, só quero criar música']], ui.jogaSky || 'pc', jogaSky)), field('Idioma', select(window.Idioma.LINGUAS, window.Idioma.lang, falaEm)), field('Desempenho', select([['auto', 'Automático'], ['leve', 'Leve, para PC simples'], ['cheio', 'Completo']], ui.peso || 'auto', (v) => { ui.peso = v; window.Quadro.modo = v; saveUi(); })), field('Fundo transparente', slide(ui.clear ?? 25, 0, 70, 5, (v) => { ui.clear = v; saveUi(); dressUp(); })), field('Sons dos botões', check(ui.fx !== false, (v) => { ui.fx = v; saveUi(); dressUp(); })), field('Volume dos botões', slide(ui.fxVol ?? 60, 0, 100, 5, (v) => { ui.fxVol = v; saveUi(); dressUp(); Fx.play('click'); })),
++      h('h2', {}, 'Aparência'), field('Você joga Sky?', select([['pc', 'Sim, neste PC'], ['outro', 'Sim, em outro aparelho'], ['nao', 'Não, só quero criar música']], ui.jogaSky || 'pc', jogaSky)), field('Idioma', select(window.Idioma.LINGUAS, window.Idioma.lang, falaEm)), window.api.escala && field('Tamanho da interface', select([[0, 'Automático'], [1.1, '110%'], [1, '100%'], [0.9, '90%'], [0.8, '80%'], [0.7, '70%']], ui.escala || 0, (v) => { ui.escala = +v; saveUi(); api.escala(ui.escala); })), field('Desempenho', select([['auto', 'Automático'], ['leve', 'Leve, para PC simples'], ['cheio', 'Completo']], ui.peso || 'auto', (v) => { ui.peso = v; window.Quadro.modo = v; saveUi(); })), field('Fundo transparente', slide(ui.clear ?? 25, 0, 70, 5, (v) => { ui.clear = v; saveUi(); dressUp(); })), field('Sons dos botões', check(ui.fx !== false, (v) => { ui.fx = v; saveUi(); dressUp(); })), field('Volume dos botões', slide(ui.fxVol ?? 60, 0, 100, 5, (v) => { ui.fxVol = v; saveUi(); dressUp(); Fx.play('click'); })),
+       h('h2', {}, 'Luminhos'), field('Mostrar os personagens', check(ui.pets !== false, (v) => { petsOn(v); cfgMenu(); })), h('button', { style: 'width:100%', onclick: () => { $('drawer').hidden = true; vestir.open(); } }, 'Personalizar os Luminhos'), h('button', { style: 'width:100%', onclick: () => { $('drawer').hidden = true; goSolo(); } }, 'Modo só Luminhos'), ui.pets !== false && field('Tamanho', slide(ui.petSize ?? 100, 60, 200, 5, (v) => { ui.petSize = v; saveUi(); dressUp(); })), ui.pets !== false && field('Volume das vozes', slide(ui.petVol ?? 45, 0, 100, 5, (v) => { ui.petVol = v; saveUi(); })));
+   }
+   /** A voz de cada Luminho é um dos chamados do Sky. Fica calada enquanto algo toca ou grava. */
+@@ -707,6 +707,7 @@
+   // depois de clicar num botão, a barra de espaço deve tocar a música e não repetir o botão
+   addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && e.detail) b.blur(); });
+ 
++  if (api.escala && ui.escala) api.escala(ui.escala);
+   let first = null; if (ui.last) { try { first = L.normalize(JSON.parse(await api.songs.load(ui.last)), I); } catch { /* foi apagada */ } }
+   await open(first || L.newSong('Sem título', ['Piano', 'Harp', 'Flute']), first ? ui.last : newId());
+   // ---------- toque final: sons, personagens e passagem entre telas ----------
+diff --git a/renderer/idiomas.js b/renderer/idiomas.js
+index 8223b24..f31d2ed 100644
+--- a/renderer/idiomas.js
++++ b/renderer/idiomas.js
+@@ -133,6 +133,7 @@ Desempenho|Performance|Rendimiento|Performances|Leistung|Prestazioni|パフォ
+ Automático|Automatic|Automático|Automatique|Automatisch|Automatico|自動|自动
+ Leve, para PC simples|Light, for simple PCs|Ligero, para PC sencillos|Léger, pour PC modestes|Leicht, für schwache PCs|Leggero, per PC semplici|軽量（控えめなPC向け）|轻量，适合低配电脑
+ Completo|Full|Completo|Complet|Voll|Completo|フル|完整
++Tamanho da interface|Interface size|Tamaño de la interfaz|Taille de l’interface|Größe der Oberfläche|Dimensione dell’interfaccia|画面の大きさ|界面大小
+ Fundo transparente|Transparent background|Fondo transparente|Fond transparent|Transparenter Hintergrund|Sfondo trasparente|背景の透明度|背景透明度
+ Sons dos botões|Button sounds|Sonidos de los botones|Sons des boutons|Tastentöne|Suoni dei pulsanti|ボタンの音|按钮音效
+ Volume dos botões|Button volume|Volumen de los botones|Volume des boutons|Lautstärke der Tasten|Volume dei pulsanti|ボタンの音量|按钮音量
+diff --git a/renderer/pets.js b/renderer/pets.js
+index eb6ed55..3178f96 100644
+--- a/renderer/pets.js
++++ b/renderer/pets.js
+@@ -608,7 +608,7 @@ const Jt = window.Jeitos, TRAITS = Jt.TRAITS;
+   function layerOut() {
+     const api = window.api && window.api.fora, need = !!(wantOut && on && list.length && api && !document.body.classList.contains('nopets') && (solo || !document.hidden)); if (!api) return;
+     if (need && !fora) {
+-      const w = window.open('about:blank', 'luminhos'); if (!w) { wantOut = false; return; } fora = { w, on: false, x: 0, y: 0, ox: 0, oy: 0, W: 0, H: 0, z: 1, R: [], hit: false }; window.Idioma.olha(w.document); const st = w.document.createElement('style'); st.textContent = `html,body{margin:0;overflow:hidden;background:transparent;user-select:none}body{transform-origin:0 0}.pet,.petluz{position:fixed;left:0;top:0;transform-origin:50% 90%;will-change:transform}.levado{position:fixed;left:0;top:0;width:64px;height:64px;border-radius:20px;background:rgba(6,10,11,.9);box-shadow:0 0 0 2px #f3ecdc,0 0 26px rgba(255,248,226,.55);pointer-events:none;z-index:99}.levado img{width:44px;height:44px;margin:10px;object-fit:contain}.levado.no{opacity:.55}.alvo{position:fixed;border-radius:16px;background:rgba(240,207,107,.16);box-shadow:inset 0 0 0 3px #f0cf6b,0 0 24px rgba(240,207,107,.5);pointer-events:none;z-index:98}.alvo[hidden]{display:none}.petluz{width:44px;height:44px}${SAY}`; w.document.head.append(st);
++      const w = window.open('about:blank', 'luminhos'); if (!w) { wantOut = false; return; } fora = { w, on: false, x: 0, y: 0, ox: 0, oy: 0, W: 0, H: 0, z: 1, R: [], hit: false }; window.Idioma.olha(w.document); const st = w.document.createElement('style'); st.textContent = `html{overflow:hidden}html,body{margin:0;background:transparent;user-select:none}body{overflow:visible;transform-origin:0 0}.pet,.petluz{position:fixed;left:0;top:0;transform-origin:50% 90%;will-change:transform}.levado{position:fixed;left:0;top:0;width:64px;height:64px;border-radius:20px;background:rgba(6,10,11,.9);box-shadow:0 0 0 2px #f3ecdc,0 0 26px rgba(255,248,226,.55);pointer-events:none;z-index:99}.levado img{width:44px;height:44px;margin:10px;object-fit:contain}.levado.no{opacity:.55}.alvo{position:fixed;border-radius:16px;background:rgba(240,207,107,.16);box-shadow:inset 0 0 0 3px #f0cf6b,0 0 24px rgba(240,207,107,.5);pointer-events:none;z-index:98}.alvo[hidden]{display:none}.petluz{width:44px;height:44px}${SAY}`; w.document.head.append(st);
+       const wrap = (e) => ({ clientX: e.clientX / fora.z - fora.x, clientY: e.clientY / fora.z - fora.y, button: e.button, buttons: e.buttons, deltaY: e.deltaY, preventDefault: () => e.preventDefault(), stopPropagation: () => {}, out: true }), inside = (e) => !solo && e.clientX >= 0 && e.clientY >= 0 && e.clientX < VW() && e.clientY < VH();
+       for (const [t, f, more] of heard) w.document.addEventListener(t, (e) => { if (!fora) return; const v = wrap(e); if (t === 'pointermove') { const hit = !fora.carry && (!!held || !!fora.all || tell('painel', v) === 2 || !!(asking(v) || {}).ext || (!inside(v) && (!!at(v) || !!asking(v) || !!tell('hit', v)))); if (hit !== fora.hit) { fora.hit = hit; api.hit(hit); } } if (!inside(v) || held || fora.hit) f(v); }, more);
+       if (!layerOut.heard) { layerOut.heard = true; window.api.onMundo((g) => lookOut(g)); window.api.onSom((g) => sound(g)); window.api.onFora((g) => { nap = !!g.min; if (!fora) return; unidade(g); const mx = (g.ox || 0) - fora.ox, my = (g.oy || 0) - fora.oy; if (world && (mx || my)) world = { ...world, wins: world.wins.map((q) => ({ ...q, x: q.x - mx, y: q.y - my })) }; if (!!g.solo !== solo) return turnSolo(!!g.solo, g, mx, my); if (solo && (mx || my)) moveAll(-mx, -my); const dx = g.x - fora.x + mx, dy = g.y - fora.y + my, was = fora.on; layout(g); if (was && g.on && Math.hypot(dx, dy) > 1 && tell('firme')) { for (const p of list) { if (p === held || (p.fly && p.fly.pista)) continue; const solto = !p.fly && !(p.home && (p.home.win || p.home.floor || (p.home.out && !p.home.top))); p.x -= dx; p.y -= dy; p.px = p.x; if (p.home) p.home = { ...p.home, x: p.home.x - dx, y: p.home.y - dy }; if (p.walkTo !== null) p.walkTo -= dx; if (p.fly) { if (p.fly.x !== undefined) { p.fly.x -= dx; p.fly.y -= dy; } if (p.fly.s) p.fly.s = { ...p.fly.s, x: p.fly.s.x - dx, y: p.fly.s.y - dy }; } if (solto) toss(p, 0, 0.05); } } else if (was && g.on && Math.hypot(dx, dy) > 1) { for (const p of list) if (p.home && (p.home.win || p.home.floor) && p !== held) { p.x -= dx; p.y -= dy; p.home.x -= dx; p.home.y -= dy; if (p.walkTo !== null) p.walkTo -= dx; if (p.fly) { p.fly.x -= dx; p.fly.y -= dy; } } shaken(dx, dy); } if (was && !g.on) home(); }); } api.show(true);
+diff --git a/rust/src/main.rs b/rust/src/main.rs
+index 232084e..467596c 100644
+--- a/rust/src/main.rs
++++ b/rust/src/main.rs
+@@ -127,22 +127,33 @@ fn dress(v: HWND, px: Proxy) {
+ fn browser_args() -> String { let mut a = String::from("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows"); if files::test() { a.push_str(" --mute-audio"); if let Ok(p) = std::env::var("SKYBANDA_PORTA") { a.push_str(&format!(" --remote-debugging-port={p}")); } } a }
+ fn hwnd(w: &Window) -> isize { w.hwnd() as isize }
+ 
++/// O tamanho da interface que faz uma janela deste tamanho mostrar tudo. `d` é a escala do Windows: quanto maior, mais a interface pode encolher sem perder a leitura.
++fn cabe(w: f64, h: f64, d: f64) -> f64 { ((w / 1440.0).min(h / 900.0).min(1.0).max((0.7 / d).max(0.5)) * 100.0).round() / 100.0 }
++
+ struct App {
+     px: Proxy, main: Window, v: isize, web: WebView, _leaf: Window, f: isize, _leaf_web: WebView, over: Option<(Window, WebView)>, script: String, tray: Option<TrayIcon>, popup: Option<Menu>, dead: bool, low: bool,
+-    leaf_open: Arc<AtomicBool>, fora_on: bool, hit: bool, solo: bool, solo_at: Option<isize>, full: bool, closed: Vec<isize>, all_rooms: bool, far: bool, over_games: bool, pets: (bool, bool, bool), cinema: bool, heard: Option<String>, casa: bool, sky_at: isize, sky_big: bool, solo_auto: bool, escala: f64, volta: bool, livre_em: Option<Instant>, front_was: isize, photo: bool, mouse_due: Instant, maxed: bool, sent_mouse: (i32, i32, i32),
++    leaf_open: Arc<AtomicBool>, fora_on: bool, hit: bool, solo: bool, solo_at: Option<isize>, full: bool, closed: Vec<isize>, all_rooms: bool, far: bool, over_games: bool, pets: (bool, bool, bool), cinema: bool, heard: Option<String>, casa: bool, sky_at: isize, sky_big: bool, solo_auto: bool, escala: f64, zoom: f64, gosto: f64, volta: bool, livre_em: Option<Instant>, front_was: isize, photo: bool, mouse_due: Instant, maxed: bool, sent_mouse: (i32, i32, i32),
+     look: win::Looker, saw: String, saw_at: Instant, moved_at: Instant, look_due: Instant, cpu0: Option<(u64, u64)>, cpu: f64, ear: Arc<EarOn>, fake: Value,
+     ctl: Arc<player::Ctl>, tx: mpsc::Sender<player::Job>, run: u64, playing: bool, editing: bool, game: bool, overlay_on: bool, hud: Value, poll_due: Instant, keys: Vec<i32>, bye: Option<Instant>, test: bool,
+ }
+ impl App {
+     fn send(&self, ch: &str, m: Value) { let _ = self.web.evaluate_script(&format!("window.__sb&&__sb({ch:?},{m})")); }
+     fn both(&self, ch: &str, m: Value) { if let Some((_, w)) = &self.over { let _ = w.evaluate_script(&format!("window.__sb&&__sb({ch:?},{m})")); } self.send(ch, m); }
++    // ---------- o tamanho da interface ----------
++    /** Quantos pontos do monitor vale um ponto da tela do programa: a escala do Windows vezes a da interface. */
++    fn regua(&self) -> f64 { win::dpi(self.v) * self.zoom }
++    /** As telas foram desenhadas para 1440 × 900. Em janela menor tudo encolhe junto, em vez de esconder partes, até o limite em que ainda dá para ler. A pessoa pode fixar outro tamanho em Ajustes. */
++    fn ajusta(&mut self) {
++        let (c, d) = (win::client(self.v), win::dpi(self.v)); if c.w < 1 || c.h < 1 || self.main.is_minimized() { return; }
++        let z = if self.gosto > 0.0 { self.gosto } else { cabe(c.w as f64 / d, c.h as f64 / d, d) }; if (z - self.zoom).abs() > 0.004 && self.web.zoom(z).is_ok() { self.zoom = z; }
++    }
+     // ---------- a folha dos Luminhos ----------
+     fn leaf_screen(&self) -> win::Screen { if self.solo { if let Some(s) = self.solo_at { return win::screen_id(s).unwrap_or_else(win::main_screen); } } win::screen_of(self.v) }
+     /** Com o Sky aberto eles moram nele: a folha cobre só o monitor do jogo. */
+     fn rooms(&self) -> Vec<(win::Screen, f64)> { let l = self.all_the_rooms(); if !self.solo || self.sky_at == 0 { return l; } match l.iter().find(|r| r.0.id == self.sky_at) { Some((s, k)) => { let mut s = *s; if self.sky_big { s.work = s.all; } vec![(s, *k)] } None => l } }
+     /** Os monitores onde eles podem andar, com o tamanho de cada um perto do monitor do programa. O primeiro é o do programa. */
+     fn all_the_rooms(&self) -> Vec<(win::Screen, f64)> {
+-        let (home, u) = (self.leaf_screen(), win::dpi(self.v)); if self.test && std::env::var_os("SKYBANDA_TELAS").is_none() { let n = |w: &Value, k: &str| (w[k].as_f64().unwrap_or(0.0) * u).round() as i32; let l: Vec<_> = self.fake["telas"].as_array().into_iter().flatten().enumerate().map(|(i, w)| { let b = win::Box2 { x: n(w, "x"), y: n(w, "y"), w: n(w, "width"), h: n(w, "height") }; (win::Screen { id: i as isize + 1, all: b, work: b, scale: u }, w["k"].as_f64().unwrap_or(1.0)) }).collect(); if !l.is_empty() { return if self.all_rooms || (self.solo && self.sky_at != 0) { l } else { l[..1].to_vec() }; } return vec![(home, 1.0)]; }
++        let (home, u) = (self.leaf_screen(), if self.solo { self.regua() } else { win::dpi(self.v) }); if self.test && std::env::var_os("SKYBANDA_TELAS").is_none() { let n = |w: &Value, k: &str| (w[k].as_f64().unwrap_or(0.0) * u).round() as i32; let l: Vec<_> = self.fake["telas"].as_array().into_iter().flatten().enumerate().map(|(i, w)| { let b = win::Box2 { x: n(w, "x"), y: n(w, "y"), w: n(w, "width"), h: n(w, "height") }; (win::Screen { id: i as isize + 1, all: b, work: b, scale: u }, w["k"].as_f64().unwrap_or(1.0)) }).collect(); if !l.is_empty() { return if self.all_rooms || (self.solo && self.sky_at != 0) { l } else { l[..1].to_vec() }; } return vec![(home, 1.0)]; }
+         let mut l = vec![(home, home.scale / u)]; if self.all_rooms || (self.solo && self.sky_at != 0) { l.extend(win::screens().into_iter().filter(|s| s.id != home.id && (self.all_rooms || s.id == self.sky_at)).map(|s| (s, s.scale / u))); } l
+     }
+     /** Os que estão livres agora: um jogo em tela cheia fecha o monitor dele, e o programa maximizado também. */
+@@ -150,7 +161,7 @@ impl App {
+     /** A folha cobre todos eles de uma vez. */
+     fn around(&self) -> (win::Box2, Vec<(win::Screen, f64, bool)>) { let l = self.open_rooms(); let b: Vec<win::Box2> = if l.is_empty() { self.rooms().iter().map(|r| r.0.work).collect() } else { l.iter().map(|r| r.0.work).collect() }; let (x, y) = (b.iter().map(|q| q.x).min().unwrap_or(0), b.iter().map(|q| q.y).min().unwrap_or(0)); (win::Box2 { x, y, w: b.iter().map(|q| q.x + q.w).max().unwrap_or(1) - x, h: b.iter().map(|q| q.y + q.h).max().unwrap_or(1) - y }, l) }
+     fn place(&mut self) {
+-        if !self.leaf_open.load(SeqCst) { return; } let (a, l) = self.around(); let u = win::dpi(self.v); self.escala = u; let c = win::client(self.v); let min = self.main.is_minimized(); self.full = !self.closed.is_empty();
++        if !self.leaf_open.load(SeqCst) { return; } let (a, l) = self.around(); let u = self.regua(); self.escala = u; let c = win::client(self.v); let min = self.main.is_minimized(); self.full = !self.closed.is_empty();
+         let show = self.fora_on && !l.is_empty() && (self.solo || (win::visible(self.v) && !min));
+         for _ in 0..3 { if win::window_rect(self.f) == Some(a) { break; } win::place(self.f, a); } // mudar de monitor pode mudar a escala e o tamanho junto
+         if show != win::visible(self.f) { if show { win::show_quiet(self.f) } else { win::hide(self.f) } } if self.solo { self.on_top(); } else if win::is_topmost(self.f) != self.far { win::topmost(self.f, self.far); if !self.far { win::just_above(self.f, self.v); } }
+@@ -163,7 +174,7 @@ impl App {
+     /** Olha em volta para os Luminhos: onde estão as janelas e que tipo de programa é cada uma. Mais rápido enquanto alguma se move. */
+     fn look_at(&mut self, now: bool) {
+         let t = Instant::now(); self.look_due = t + Duration::from_millis(260); if !self.fora_on || !self.leaf_open.load(SeqCst) { return; } self.on_top();
+-        let u = win::dpi(self.v); let mut front = match self.fake["frente"].as_i64() { Some(f) if self.test => f as isize, _ => win::foreground() };
++        let u = self.regua(); let mut front = match self.fake["frente"].as_i64() { Some(f) if self.test => f as isize, _ => win::foreground() };
+         let mut raw: Vec<win::Seen> = if self.test { self.fake["janelas"].as_array().into_iter().flatten().map(|w| { let n = |k: &str| (w[k].as_f64().unwrap_or(0.0) * u).round() as i32; win::Seen { id: w["id"].as_i64().unwrap_or(0) as isize, at: win::Box2 { x: n("x"), y: n("y"), w: n("width"), h: n("height") }, exe: w["exe"].as_str().unwrap_or("").to_owned(), kind: w["kind"].as_str().map(str::to_owned) } }).collect() } else { self.look.windows() };
+         let photo = raw.iter().any(|w| w.id == front && captures(&w.exe)) || (!self.test && captures(&win::exe_of(front))); raw.retain(|w| !captures(&w.exe)); if photo { front = self.front_was; } else { self.front_was = front; } if photo != self.photo { self.photo = photo; if photo { self.hit = false; win::ghost(self.f, true); } }
+         if self.sky_home(&raw, front) { return; } let (a, _) = self.around(); let l: Vec<win::Screen> = self.rooms().into_iter().map(|r| r.0).collect();
+@@ -190,7 +201,7 @@ impl App {
+     }
+     fn mouse(&mut self) {
+         if self.hit || !self.fora_on || !win::visible(self.f) { return; } if self.solo_auto { let t = Instant::now(); if t < self.mouse_due { return; } self.mouse_due = t + Duration::from_millis(33); } let (x, y) = win::cursor(); let b = win::mouse_held() as i32; if (x, y, b) == self.sent_mouse { return; } self.sent_mouse = (x, y, b);
+-        let (a, _) = self.around(); let u = win::dpi(self.v); let _ = self.web.evaluate_script(&format!("window.__mouse&&__mouse({:.1},{:.1},{b})", (x - a.x) as f64 / u, (y - a.y) as f64 / u));
++        let (a, _) = self.around(); let u = self.regua(); let _ = self.web.evaluate_script(&format!("window.__mouse&&__mouse({:.1},{:.1},{b})", (x - a.x) as f64 / u, (y - a.y) as f64 / u));
+     }
+     // ---------- modo só Luminhos ----------
+     fn set_solo(&mut self, v: bool) { self.solo_for(v, false); }
+@@ -242,6 +253,7 @@ impl App {
+         let yes = |i: usize| a.get(i).is_some_and(files::truthy); let arg = |i: usize| a.get(i).cloned().unwrap_or(Value::Null); let no = |r: &str| Ok(json!({ "ok": false, "reason": r }));
+         match ch {
+             "win:do" => match arg(0).as_str().unwrap_or("") { "min" => self.main.set_minimized(true), "max" => self.main.set_maximized(!self.main.is_maximized()), "close" => self.quit(), "top" => unsafe { let _ = ReleaseCapture(); let _ = PostMessageW(Some(win::h(self.v)), WM_NCLBUTTONDOWN, WPARAM(HTTOP as usize), LPARAM(0)); }, _ => {} },
++            "win:escala" => { self.gosto = arg(0).as_f64().filter(|v| *v > 0.0).map_or(0.0, |v| v.clamp(0.5, 1.5)); self.ajusta(); self.place(); return Ok(self.zoom.into()); }
+             "win:title" => self.main.set_title(arg(0).as_str().unwrap_or("Sky Banda")),
+             "fora:show" => { self.fora_on = yes(0); self.place(); }
+             "fora:longe" => { self.far = yes(0); self.place(); }
+@@ -301,7 +313,8 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
+     if wry::webview_version().is_err() { message("Falta uma peça do Windows para abrir o Sky Banda: o Microsoft Edge WebView2.\n\nEle é gratuito. Baixe em developer.microsoft.com/microsoft-edge/webview2 (Evergreen Bootstrapper), instale e abra o Sky Banda de novo."); return Ok(()); }
+     let el = EventLoopBuilder::<Ev>::with_user_event().with_theme(Some(Theme::Dark)).build(); let px = el.create_proxy(); let icon = files::root().join("assets/icone.ico");
+     let s = win::main_screen(); let size = LogicalSize::new(1440.0f64.min(s.work.w as f64 / s.scale - 20.0), 900.0f64.min(s.work.h as f64 / s.scale - 20.0)); let ps: PhysicalSize<u32> = size.to_physical(s.scale);
+-    let main = WindowBuilder::new().with_title("Sky Banda").with_visible(false).with_inner_size(size).with_min_inner_size(LogicalSize::new(900.0, 620.0)).with_position(PhysicalPosition::new(s.work.x + (s.work.w - ps.width as i32) / 2, s.work.y + (s.work.h - ps.height as i32) / 2)).with_transparent(true).with_no_redirection_bitmap(true).with_drag_and_drop(false).with_window_icon(Icon::from_path(&icon, None).ok()).with_theme(Some(Theme::Dark)).with_focused(!test).build(&el)?;
++    let least = win::screens().iter().fold(LogicalSize::new(900.0f64, 620.0f64), |m, q| LogicalSize::new(m.width.min(q.work.w as f64 / q.scale - 20.0).max(560.0), m.height.min(q.work.h as f64 / q.scale - 20.0).max(380.0))); // numa tela pequena a janela inteira precisa caber
++    let main = WindowBuilder::new().with_title("Sky Banda").with_visible(false).with_inner_size(size).with_min_inner_size(least).with_position(PhysicalPosition::new(s.work.x + (s.work.w - ps.width as i32) / 2, s.work.y + (s.work.h - ps.height as i32) / 2)).with_transparent(true).with_no_redirection_bitmap(true).with_drag_and_drop(false).with_window_icon(Icon::from_path(&icon, None).ok()).with_theme(Some(Theme::Dark)).with_focused(!test).build(&el)?;
+     let v = hwnd(&main); MAIN.store(v, SeqCst); dress(win::h(v), px.clone());
+     if let Some(r) = win::window_rect(v) { let extra = win::client(v).h - ps.height as i32; win::place(v, win::Box2 { h: r.h - extra, ..r }); } // a barra de título virou tela
+     let leaf = sheet("Luminhos").with_owner_window(main.hwnd()).build(&el)?; let f = hwnd(&leaf); win::leaf(f, true); win::ghost(f, true);
+@@ -317,8 +330,8 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
+     TrayIconEvent::set_event_handler(Some(move |e| if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e { let _ = p.send_event(Ev::Open); }));
+     let ctl: Arc<player::Ctl> = Default::default(); let p = px.clone(); let tx = player::start(ctl.clone(), move |m| { let _ = p.send_event(Ev::Player(m)); }); let ear = Arc::new(EarOn { on: AtomicBool::new(true), fake: Mutex::new(Value::Null) }); listen(px.clone(), ear.clone());
+     let now = Instant::now(); let tray = tray_icon::Icon::from_path(&icon, None).ok().and_then(|i| TrayIconBuilder::new().with_icon(i).with_tooltip("Sky Banda").with_menu_on_left_click(false).build().ok());
+-    let mut a = App { px, main, v, web, _leaf: leaf, f, _leaf_web: leaf_web, over: None, script, tray, popup: None, dead: false, low: false, leaf_open, fora_on: false, hit: false, solo: false, solo_at: None, full: false, closed: vec![], all_rooms: true, far: false, over_games: false, pets: (true, false, false), cinema: true, heard: None, casa: true, sky_at: 0, sky_big: false, solo_auto: false, escala: 0.0, volta: false, livre_em: None, front_was: 0, photo: false, mouse_due: now, maxed: false, sent_mouse: (0, 0, 0), look: Default::default(), saw: String::new(), saw_at: now, moved_at: now, look_due: now, cpu0: None, cpu: 0.0, ear, fake: Value::Null, ctl, tx, run: 0, playing: false, editing: false, game: false, overlay_on: true, hud: json!({ "shape": "3x5" }), poll_due: now, keys: vec![], bye: None, test };
+-    a.menu(); a.main.set_visible(true); if !test { a.main.set_focus(); } let _ctx = ctx;
++    let mut a = App { px, main, v, web, _leaf: leaf, f, _leaf_web: leaf_web, over: None, script, tray, popup: None, dead: false, low: false, leaf_open, fora_on: false, hit: false, solo: false, solo_at: None, full: false, closed: vec![], all_rooms: true, far: false, over_games: false, pets: (true, false, false), cinema: true, heard: None, casa: true, sky_at: 0, sky_big: false, solo_auto: false, escala: 0.0, zoom: 1.0, gosto: 0.0, volta: false, livre_em: None, front_was: 0, photo: false, mouse_due: now, maxed: false, sent_mouse: (0, 0, 0), look: Default::default(), saw: String::new(), saw_at: now, moved_at: now, look_due: now, cpu0: None, cpu: 0.0, ear, fake: Value::Null, ctl, tx, run: 0, playing: false, editing: false, game: false, overlay_on: true, hud: json!({ "shape": "3x5" }), poll_due: now, keys: vec![], bye: None, test };
++    a.menu(); a.ajusta(); a.main.set_visible(true); if !test { a.main.set_focus(); } let _ctx = ctx;
+     el.run(move |ev, el, flow| {
+         let _ = &_ctx; if a.dead { *flow = ControlFlow::Exit; return; }
+         match ev {
+@@ -334,7 +347,7 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
+             Event::UserEvent(Ev::Open) => a.open(),
+             Event::WindowEvent { window_id, event, .. } if window_id == a.main.id() => match event {
+                 WindowEvent::CloseRequested => a.quit(), WindowEvent::Destroyed => a.dead = true,
+-                WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => { let m = a.main.is_maximized(); if m != a.maxed { a.maxed = m; a.send("win", m.into()); } if !a.solo || a.solo_auto && (win::dpi(a.v) - a.escala).abs() > 0.01 { a.place(); } let low = !a.solo && a.main.is_minimized(); if low != a.low { a.low = low; let _ = a.web.set_memory_usage_level(if low { wry::MemoryUsageLevel::Low } else { wry::MemoryUsageLevel::Normal }); } }
++                WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => { let m = a.main.is_maximized(); if m != a.maxed { a.maxed = m; a.send("win", m.into()); } a.ajusta(); if !a.solo || a.solo_auto && (a.regua() - a.escala).abs() > 0.01 { a.place(); } let low = !a.solo && a.main.is_minimized(); if low != a.low { a.low = low; let _ = a.web.set_memory_usage_level(if low { wry::MemoryUsageLevel::Low } else { wry::MemoryUsageLevel::Normal }); } }
+                 _ => {}
+             },
+             _ => {}
+diff --git a/rust/src/ponte.js b/rust/src/ponte.js
+index 33e96a9..2893231 100644
+--- a/rust/src/ponte.js
++++ b/rust/src/ponte.js
+@@ -84,7 +84,7 @@
+ 
+   const save = async (name, ext, data) => post('file:save', [name, ext], typeof data === 'string' ? enc.encode(data) : data);
+   const api = {
+-    rust: true, test: T.test && !T.fora, asset: call('asset'), icons: call('icons'), harmony: call('ia:harmonia'), heard: { save: (H) => post('heard:save', [], pack(H)), load: async (id) => unpack(await post('heard:load', [id])) }, clips: { save: (c) => post('clips:save', [], pack(c)), load: async (id) => unpack(await post('clips:load', [id])) }, title: call('win:title'), win: call('win:do'), onWin: listen('win'), fora: { show: call('fora:show'), hit: last('fora:hit'), longe: last('fora:longe'), teclas: last('fora:teclas') }, onFora: listen('fora'), onMundo: listen('mundo'), onSom: listen('som'), solo: { set: call('solo:set'), state: call('solo:estado'), menu: call('solo:menu') }, onSolo: listen('solo'), configGet: call('config:get'), configSet: last('config:set'), saveFile: save,
++    rust: true, test: T.test && !T.fora, asset: call('asset'), icons: call('icons'), harmony: call('ia:harmonia'), heard: { save: (H) => post('heard:save', [], pack(H)), load: async (id) => unpack(await post('heard:load', [id])) }, clips: { save: (c) => post('clips:save', [], pack(c)), load: async (id) => unpack(await post('clips:load', [id])) }, title: call('win:title'), win: call('win:do'), escala: call('win:escala'), onWin: listen('win'), fora: { show: call('fora:show'), hit: last('fora:hit'), longe: last('fora:longe'), teclas: last('fora:teclas') }, onFora: listen('fora'), onMundo: listen('mundo'), onSom: listen('som'), solo: { set: call('solo:set'), state: call('solo:estado'), menu: call('solo:menu') }, onSolo: listen('solo'), configGet: call('config:get'), configSet: last('config:set'), saveFile: save,
+     sets: { list: call('sets:list'), load: call('sets:load'), save: call('sets:save'), remove: call('sets:delete') }, clip: { write: call('clip:write'), read: call('clip:read') },
+     songs: { list: call('songs:list'), load: call('songs:load'), save: call('songs:save'), remove: call('songs:delete'), import: call('songs:import') },
+     player: { play: call('player:play'), stop: call('player:stop'), mode: call('player:mode'), sky: call('player:sky'), open: call('player:open') },
