@@ -1,0 +1,13 @@
+diff --git a/renderer/scene.js b/renderer/scene.js
+index de9cec7..dc0f88a 100644
+--- a/renderer/scene.js
++++ b/renderer/scene.js
+@@ -15,7 +15,7 @@ window.Quadro = (() => {
+   class Scene {
+     constructor(canvas) {
+       this.c = canvas; this.g = canvas.getContext('2d'); this.back = document.createElement('canvas'); this.motes = []; this.sparks = []; this.on = true; this.last = 0; this.beat = 0; this.wind = 0; this.mx = this.my = this.px = this.py = 0; this.star = null; this.dot = this.sprite(255, 244, 214); this.puffs = Array.from({ length: 5 }, (_, i) => this.puff(i + 3));
+-      addEventListener('pointermove', (e) => { this.mx = e.clientX / innerWidth - 0.5; this.my = e.clientY / innerHeight - 0.5; }, { passive: true }); new ResizeObserver(() => this.resize()).observe(canvas); this.resize();
++      addEventListener('pointermove', (e) => { this.mx = e.clientX / innerWidth - 0.5; this.my = e.clientY / innerHeight - 0.5; }, { passive: true }); new ResizeObserver(() => { this.resize(); this.draw(this.last, 0); }).observe(canvas); this.resize();
+       window.Quadro.add((t) => { if (!this.on || document.hidden || window.Quadro.leve) return; this.draw(t, Math.min(60, t - this.last)); this.last = t; }, () => (!this.on || window.Quadro.leve ? 500 : window.Quadro.fraco ? 125 : document.hasFocus() ? 40 : 110));
+     }
+     sprite(r, g, b) { const s = document.createElement('canvas'); s.width = s.height = 48; const x = s.getContext('2d'), a = x.createRadialGradient(24, 24, 0, 24, 24, 24); a.addColorStop(0, `rgba(${r},${g},${b},1)`); a.addColorStop(0.22, `rgba(${r},${g},${b},.75)`); a.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = a; x.fillRect(0, 0, 48, 48); return s; }

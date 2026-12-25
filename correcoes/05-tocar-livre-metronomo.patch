@@ -1,0 +1,14 @@
+diff --git a/renderer/style.css b/renderer/style.css
+index a745237..babe95d 100644
+--- a/renderer/style.css
++++ b/renderer/style.css
+@@ -377,3 +377,9 @@ body.fraco #modal{backdrop-filter:none;background:rgba(3,6,8,.86)}body.fraco .he
+ 
+ /* menus do Modo loop não sobem até os botões da janela */
+ .jmenu{max-height:calc(100vh - 38px)}
++
++/* Tocar livre: as teclas cedem lugar para o metrônomo caber inteiro */
++.pfree.puro{--p:clamp(44px,min(calc((100vh - 360px)/3),calc((100vw - 400px)/6.4)),132px)}
++.pfree .pfoot .f>:last-child:not(input[type=checkbox]){width:min(180px,100%)}
++.pfoot #pTaps{justify-content:space-between}.pfoot #pTaps button{flex:1;padding-inline:4px}
++@media(max-width:1080px){.pfree.puro .stage{padding-inline:8px}}

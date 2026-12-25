@@ -1,0 +1,20 @@
+diff --git a/renderer/style.css b/renderer/style.css
+index babe95d..b550c9c 100644
+--- a/renderer/style.css
++++ b/renderer/style.css
+@@ -383,3 +383,15 @@ body.fraco #modal{backdrop-filter:none;background:rgba(3,6,8,.86)}body.fraco .he
+ .pfree .pfoot .f>:last-child:not(input[type=checkbox]){width:min(180px,100%)}
+ .pfoot #pTaps{justify-content:space-between}.pfoot #pTaps button{flex:1;padding-inline:4px}
+ @media(max-width:1080px){.pfree.puro .stage{padding-inline:8px}}
++
++/* acabamento: textos e botões alinhados, alvos maiores */
++.mgrid button{justify-content:flex-start;text-align:center;overflow-wrap:anywhere}.mgrid button>span{flex:none}
++#bInv{flex:none;margin:6px 3px 0;border-radius:20px;min-height:32px;padding-top:2px;padding-bottom:2px}
++.vrow>div>button>span>small{display:block;margin-top:3px;font-size:12px;line-height:1.3;opacity:.75}.vrow>b{display:block;margin:16px 0 7px;font-size:15px}
++.hist .chips{padding:3px;margin:-3px}.hist .chips .on{box-shadow:none}
++@media(max-width:1080px){#play .ptop>label.f:last-child select{width:92px;max-width:92px}#play .ptop .ptone select{max-width:92px!important}}
++.tr .c button{min-height:28px;height:28px}#petpanel .vshow button{min-height:26px}
++.jchip{justify-content:center}
++@container(max-width:52px){#jam .jpart button{padding-inline:2px;font-size:10px;text-align:center}}
++#jam .jmain #jSend{max-width:none;flex:none}
++@media(max-width:1180px){#bAdd,#bRef{font-size:11.5px;letter-spacing:-.1px}#bAdd{flex:1.25 1 0}}

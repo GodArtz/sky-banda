@@ -1,0 +1,30 @@
+diff --git a/rust/src/main.rs b/rust/src/main.rs
+index d8b8674..232084e 100644
+--- a/rust/src/main.rs
++++ b/rust/src/main.rs
+@@ -110,6 +110,8 @@ unsafe extern "system" fn hook(v: HWND, m: u32, wp: WPARAM, lp: LPARAM, _: usize
+         let p = &mut *(lp.0 as *mut NCCALCSIZE_PARAMS); let top = p.rgrc[0].top; let r = DefWindowProcW(v, m, wp, lp); if r.0 != 0 { return r; }
+         p.rgrc[0].top = top + if IsZoomed(v).as_bool() { GetSystemMetrics(SM_CYSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER) } else { 0 }; return LRESULT(0);
+     }
++    // os botões de minimizar, maximizar e sair são os da tela: sem WS_SYSMENU o Windows não desenha os dele por trás, que apareceriam pela transparência
++    if m == WM_STYLECHANGING && wp.0 as i32 == GWL_STYLE.0 { let r = DefSubclassProc(v, m, wp, lp); (*(lp.0 as *mut STYLESTRUCT)).styleNew &= !WS_SYSMENU.0; return r; }
+     if m == WM_HOTKEY { let _ = k.px.send_event(Ev::Hotkey(wp.0 as i32)); return LRESULT(0); }
+     if m == k.open && m != 0 { let _ = k.px.send_event(Ev::Open); return LRESULT(0); }
+     DefSubclassProc(v, m, wp, lp)
+@@ -118,6 +120,7 @@ fn dress(v: HWND, px: Proxy) {
+     unsafe {
+         let k = Box::leak(Box::new(Hook { px, open: RegisterWindowMessageW(OPEN) })); let _ = SetWindowSubclass(v, Some(hook), 77, k as *const _ as usize);
+         let dark = 1i32; let _ = DwmSetWindowAttribute(v, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark as *const _ as *const _, 4); let glass = DWMSBT_TRANSIENTWINDOW.0; let _ = DwmSetWindowAttribute(v, DWMWA_SYSTEMBACKDROP_TYPE, &glass as *const _ as *const _, 4); let _ = DwmExtendFrameIntoClientArea(v, &MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 });
++        SetWindowLongPtrW(v, GWL_STYLE, GetWindowLongPtrW(v, GWL_STYLE));
+         let _ = SetWindowPos(v, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+     }
+ }
+@@ -298,7 +301,7 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
+     if wry::webview_version().is_err() { message("Falta uma peça do Windows para abrir o Sky Banda: o Microsoft Edge WebView2.\n\nEle é gratuito. Baixe em developer.microsoft.com/microsoft-edge/webview2 (Evergreen Bootstrapper), instale e abra o Sky Banda de novo."); return Ok(()); }
+     let el = EventLoopBuilder::<Ev>::with_user_event().with_theme(Some(Theme::Dark)).build(); let px = el.create_proxy(); let icon = files::root().join("assets/icone.ico");
+     let s = win::main_screen(); let size = LogicalSize::new(1440.0f64.min(s.work.w as f64 / s.scale - 20.0), 900.0f64.min(s.work.h as f64 / s.scale - 20.0)); let ps: PhysicalSize<u32> = size.to_physical(s.scale);
+-    let main = WindowBuilder::new().with_title("Sky Banda").with_visible(false).with_inner_size(size).with_min_inner_size(LogicalSize::new(900.0, 620.0)).with_position(PhysicalPosition::new(s.work.x + (s.work.w - ps.width as i32) / 2, s.work.y + (s.work.h - ps.height as i32) / 2)).with_transparent(true).with_drag_and_drop(false).with_window_icon(Icon::from_path(&icon, None).ok()).with_theme(Some(Theme::Dark)).with_focused(!test).build(&el)?;
++    let main = WindowBuilder::new().with_title("Sky Banda").with_visible(false).with_inner_size(size).with_min_inner_size(LogicalSize::new(900.0, 620.0)).with_position(PhysicalPosition::new(s.work.x + (s.work.w - ps.width as i32) / 2, s.work.y + (s.work.h - ps.height as i32) / 2)).with_transparent(true).with_no_redirection_bitmap(true).with_drag_and_drop(false).with_window_icon(Icon::from_path(&icon, None).ok()).with_theme(Some(Theme::Dark)).with_focused(!test).build(&el)?;
+     let v = hwnd(&main); MAIN.store(v, SeqCst); dress(win::h(v), px.clone());
+     if let Some(r) = win::window_rect(v) { let extra = win::client(v).h - ps.height as i32; win::place(v, win::Box2 { h: r.h - extra, ..r }); } // a barra de título virou tela
+     let leaf = sheet("Luminhos").with_owner_window(main.hwnd()).build(&el)?; let f = hwnd(&leaf); win::leaf(f, true); win::ghost(f, true);
